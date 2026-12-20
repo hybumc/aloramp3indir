@@ -1,8 +1,5 @@
-from flask import Flask, request, jsonify, send_file, render_template_string, after_this_request
+from flask import Flask, request, jsonify, render_template_string
 import yt_dlp
-import os
-import shutil
-import tempfile
 
 app = Flask(__name__)
 
@@ -12,7 +9,7 @@ HTML_PAGE = """
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alora Studio | Medya & Ses Platformu</title>
+  <title>Alora Studio | Müzik & Video Oynatıcı</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
     :root {
@@ -28,7 +25,6 @@ HTML_PAGE = """
       --pink: #db2777;
       --emerald: #10b981;
       --blue: #2563eb;
-      --rose: #e11d48;
       --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.1);
       --shadow-hover: 0 22px 44px -14px rgba(15, 23, 42, 0.18);
     }
@@ -165,7 +161,6 @@ HTML_PAGE = """
       border-color: var(--teal);
       background: #f0fdfa;
       transform: translateY(-2px);
-      box-shadow: 0 8px 18px -6px rgba(13, 148, 136, 0.25);
     }
 
     /* Hero */
@@ -189,9 +184,7 @@ HTML_PAGE = """
       font-size: 0.78rem;
       font-weight: 700;
       margin-bottom: 18px;
-      transition: transform 0.2s;
     }
-    .hero-badge:hover { transform: scale(1.04); }
 
     .hero-title {
       font-size: clamp(2.8rem, 6.5vw, 4.6rem);
@@ -225,7 +218,7 @@ HTML_PAGE = """
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      max-width: 840px;
+      max-width: 760px;
       margin: 0 auto 18px;
       transition: box-shadow 0.25s, border-color 0.25s;
     }
@@ -237,7 +230,7 @@ HTML_PAGE = """
 
     .search-input-wrap {
       flex: 1;
-      min-width: 240px;
+      min-width: 220px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -256,27 +249,12 @@ HTML_PAGE = """
       padding: 10px 0;
     }
 
-    .select-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 11px;
-      padding: 0 12px;
-      height: 44px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      outline: none;
-      cursor: pointer;
-      transition: border-color 0.2s;
-    }
-    .select-box:hover { border-color: var(--teal); }
-
     .btn-primary {
       background: linear-gradient(135deg, var(--teal), var(--cyan));
       color: #fff;
       border: none;
       border-radius: 11px;
-      padding: 0 24px;
+      padding: 0 26px;
       height: 44px;
       font-size: 0.9rem;
       font-weight: 700;
@@ -324,17 +302,7 @@ HTML_PAGE = """
     .section {
       max-width: 1180px;
       margin: 0 auto;
-      padding: 34px 20px;
-    }
-
-    .section-eyebrow {
-      text-align: center;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 18px;
+      padding: 30px 20px;
     }
 
     .stats-grid {
@@ -350,15 +318,9 @@ HTML_PAGE = """
       padding: 20px 14px;
       text-align: center;
       box-shadow: var(--shadow);
-      transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
-      animation: fadeSlideUp 0.7s ease both;
+      transition: transform 0.25s, box-shadow 0.25s;
     }
-
-    .stat-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-hover);
-      border-color: #cbd5e1;
-    }
+    .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
 
     .stat-icon {
       width: 36px;
@@ -376,20 +338,8 @@ HTML_PAGE = """
     .ic-purple { background: #faf5ff; color: var(--purple); }
     .ic-pink { background: #fdf2f8; color: var(--pink); }
 
-    .stat-value {
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: var(--text);
-      margin-bottom: 2px;
-    }
-
-    .stat-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+    .stat-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
 
     /* Arama Sonuçları */
     .results-grid {
@@ -408,6 +358,7 @@ HTML_PAGE = """
       box-shadow: var(--shadow);
       transition: transform 0.28s, box-shadow 0.28s, border-color 0.28s;
       animation: fadeSlideUp 0.45s ease both;
+      cursor: pointer;
     }
 
     .media-card:hover {
@@ -431,6 +382,36 @@ HTML_PAGE = """
     }
 
     .media-card:hover .thumb img { transform: scale(1.06); }
+
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .media-card:hover .play-overlay { opacity: 1; }
+
+    .play-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 10px 25px rgba(13, 148, 136, 0.5);
+      transform: scale(0.88);
+      transition: transform 0.25s;
+    }
+
+    .media-card:hover .play-circle { transform: scale(1); }
 
     .duration {
       position: absolute;
@@ -470,40 +451,24 @@ HTML_PAGE = """
       margin-bottom: 14px;
     }
 
-    .media-actions {
+    .play-btn {
       margin-top: auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr 40px;
-      gap: 8px;
-    }
-
-    .dl-btn {
+      width: 100%;
       border: none;
-      border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 0.82rem;
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
       font-weight: 700;
       color: #fff;
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       transition: transform 0.18s, filter 0.18s;
     }
-
-    .dl-mp3 { background: linear-gradient(135deg, #10b981, #059669); }
-    .dl-mp4 { background: linear-gradient(135deg, #3b82f6, #2563eb); }
-    .dl-yt {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      color: #e11d48;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .dl-yt:hover { background: #fff1f2; border-color: #fda4af; }
-    .dl-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .play-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
 
     .state-box {
       grid-column: 1 / -1;
@@ -517,55 +482,104 @@ HTML_PAGE = """
 
     .state-box i { font-size: 2.1rem; color: var(--teal); margin-bottom: 10px; }
 
-    /* Neler Yapabilirsiniz */
-    .section-head {
-      text-align: center;
-      margin-bottom: 26px;
+    /* Site İçi Oynatıcı Modalı */
+    .player-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      animation: fadeSlideUp 0.25s ease both;
     }
 
-    .section-head h2 {
-      font-size: 1.8rem;
-      font-weight: 800;
-      margin-bottom: 6px;
+    .player-modal.open { display: flex; }
+
+    .player-box {
+      width: 100%;
+      max-width: 900px;
+      background: #0f172a;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255,255,255,0.12);
     }
 
-    .section-head p { color: var(--muted); font-size: 0.94rem; }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
+    .player-frame-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #000;
     }
 
-    .feature-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: var(--shadow);
-      transition: transform 0.25s, box-shadow 0.25s;
+    .player-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
     }
 
-    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+    .player-bar {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      background: #0f172a;
+    }
 
-    .feature-card h3 {
-      font-size: 1.04rem;
+    .player-info {
+      min-width: 200px;
+      flex: 1;
+    }
+
+    .player-title {
+      font-size: 0.96rem;
       font-weight: 700;
-      margin: 12px 0 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .feature-card p {
-      font-size: 0.86rem;
-      color: var(--muted);
-      line-height: 1.5;
+    .player-channel {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 2px;
     }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .ctrl-btn:hover { background: var(--teal); border-color: var(--teal); }
+    .ctrl-close:hover { background: #e11d48; border-color: #e11d48; }
 
     /* Footer */
     footer {
       margin-top: 40px;
       border-top: 1px solid var(--border);
       background: rgba(255,255,255,0.85);
-      padding: 34px 24px;
+      padding: 32px 24px;
     }
 
     .footer-inner {
@@ -579,75 +593,6 @@ HTML_PAGE = """
       font-size: 0.84rem;
       color: var(--muted);
     }
-
-    /* Sağ Alt Kuyruk */
-    .queue {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      width: 330px;
-      max-width: calc(100vw - 36px);
-      background: rgba(255,255,255,0.96);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.18);
-      overflow: hidden;
-      z-index: 50;
-      animation: fadeSlideUp 0.6s ease both;
-    }
-
-    .queue-head {
-      padding: 12px 15px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-    }
-
-    .queue-list {
-      max-height: 220px;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .q-row {
-      padding: 9px 10px;
-      border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      font-size: 0.78rem;
-      animation: fadeSlideUp 0.25s ease both;
-    }
-
-    .q-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 2px; }
-    .ok { color: var(--emerald); }
-    .wait { color: #d97706; }
-    .err { color: var(--rose); }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 22px;
-      transform: translateX(-50%) translateY(90px);
-      background: var(--text);
-      color: #fff;
-      padding: 11px 18px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      max-width: 90vw;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
-      transition: transform 0.25s cubic-bezier(.22,1,.36,1);
-      z-index: 100;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 680px) {
       .nav-links { display: none; }
@@ -668,35 +613,23 @@ HTML_PAGE = """
       </a>
       <div class="nav-links">
         <a href="#results">Keşfet</a>
-        <a href="#features">Özellikler</a>
       </div>
-      <button class="nav-btn" onclick="clearQueue()">
-        <i class="fa-solid fa-trash-can"></i> Kuyruğu Temizle
+      <button class="nav-btn" onclick="openLastPlayed()">
+        <i class="fa-solid fa-play"></i> Oynatıcıyı Aç
       </button>
     </div>
   </nav>
 
   <section class="hero">
-    <div class="hero-badge"><i class="fa-solid fa-bolt"></i> Alora Medya Platformu</div>
+    <div class="hero-badge"><i class="fa-solid fa-bolt"></i> Alora Kesintisiz Oynatıcı</div>
     <h1 class="hero-title">ALORA</h1>
-    <p class="hero-subtitle">YouTube üzerinde anlık arama yapın, MP3 veya MP4 formatını seçip kuyruktan takip edin.</p>
+    <p class="hero-subtitle">Başka bir siteye gitmeden şarkı ve videoları doğrudan burada arayıp oynatın.</p>
 
     <form class="search-card" id="searchForm">
       <div class="search-input-wrap">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input type="text" id="searchInput" placeholder="Şarkı adı veya sanatçı yaz..." required />
       </div>
-
-      <select class="select-box" id="audioQuality">
-        <option value="320" selected>MP3 320 kbps</option>
-        <option value="192">MP3 192 kbps</option>
-      </select>
-
-      <select class="select-box" id="videoQuality">
-        <option value="720" selected>720p MP4</option>
-        <option value="1080">1080p MP4</option>
-      </select>
-
       <button type="submit" class="btn-primary">
         Ara <i class="fa-solid fa-arrow-right"></i>
       </button>
@@ -710,9 +643,8 @@ HTML_PAGE = """
     </div>
   </section>
 
-  <!-- Gerçek Zamanlı Göstergeler -->
+  <!-- Göstergeler -->
   <section class="section">
-    <div class="section-eyebrow">Oturum Göstergeleri</div>
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-icon ic-teal"><i class="fa-solid fa-magnifying-glass"></i></div>
@@ -725,14 +657,9 @@ HTML_PAGE = """
         <div class="stat-label">Sonuç</div>
       </div>
       <div class="stat-card">
-        <div class="stat-icon ic-purple"><i class="fa-solid fa-list-check"></i></div>
-        <div class="stat-value" id="statQueue">0</div>
-        <div class="stat-label">Kuyruk</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon ic-pink"><i class="fa-solid fa-circle-check"></i></div>
-        <div class="stat-value" id="statDone">0</div>
-        <div class="stat-label">İndirilen</div>
+        <div class="stat-icon ic-purple"><i class="fa-solid fa-circle-play"></i></div>
+        <div class="stat-value" id="statPlays">0</div>
+        <div class="stat-label">Oynatılan</div>
       </div>
     </div>
   </section>
@@ -742,32 +669,7 @@ HTML_PAGE = """
     <div class="results-grid" id="resultsGrid">
       <div class="state-box">
         <i class="fa-solid fa-headphones"></i>
-        <p>Yukarıdaki arama kutusundan bir şarkı veya sanatçı aratarak başlayın.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Özellikler -->
-  <section class="section" id="features">
-    <div class="section-head">
-      <h2>Neler Yapabilirsiniz?</h2>
-      <p>Tek ekranda arama, format seçimi ve kuyruk yönetimi</p>
-    </div>
-    <div class="features-grid">
-      <div class="feature-card">
-        <div class="stat-icon ic-teal" style="margin:0;"><i class="fa-solid fa-magnifying-glass"></i></div>
-        <h3>Anlık YouTube Arama</h3>
-        <p>Bağlantı kopyalamanıza gerek kalmadan şarkı adı veya sanatçı yazarak doğrudan sonuçları listeleyin.</p>
-      </div>
-      <div class="feature-card">
-        <div class="stat-icon ic-blue" style="margin:0;"><i class="fa-solid fa-sliders"></i></div>
-        <h3>Kalite & Format Seçimi</h3>
-        <p>İndirmeden önce MP3 (192 / 320 kbps) veya MP4 (720p / 1080p) seçeneklerini belirleyin.</p>
-      </div>
-      <div class="feature-card">
-        <div class="stat-icon ic-purple" style="margin:0;"><i class="fa-solid fa-layer-group"></i></div>
-        <h3>Canlı Kuyruk Takibi</h3>
-        <p>Başlattığınız her işlemin durumunu sağ alt köşedeki kuyruk panelinden anlık olarak izleyin.</p>
+        <p>Yukarıdaki arama kutusundan bir şarkı veya sanatçı aratarak doğrudan burada dinleyin.</p>
       </div>
     </div>
   </section>
@@ -782,124 +684,76 @@ HTML_PAGE = """
     </div>
   </footer>
 
-  <!-- Sağ Alt Kuyruk -->
-  <aside class="queue">
-    <div class="queue-head" onclick="toggleQueue()">
-      <span><i class="fa-solid fa-download"></i> Kuyruk (<span id="qCount">0</span>)</span>
-      <i class="fa-solid fa-chevron-down" id="qIcon"></i>
+  <!-- Site İçi Oynatıcı Modalı -->
+  <div class="player-modal" id="playerModal" onclick="if(event.target === this) closePlayer()">
+    <div class="player-box">
+      <div class="player-frame-wrap">
+        <iframe id="playerIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
+      <div class="player-bar">
+        <div class="player-info">
+          <div class="player-title" id="playerTitle">—</div>
+          <div class="player-channel" id="playerChannel">—</div>
+        </div>
+        <div class="player-controls">
+          <button class="ctrl-btn" onclick="prevTrack()"><i class="fa-solid fa-backward-step"></i> Önceki</button>
+          <button class="ctrl-btn" onclick="nextTrack()">Sonraki <i class="fa-solid fa-forward-step"></i></button>
+          <button class="ctrl-btn ctrl-close" onclick="closePlayer()"><i class="fa-solid fa-xmark"></i> Kapat</button>
+        </div>
+      </div>
     </div>
-    <div class="queue-list" id="qList">
-      <div style="color:var(--muted); font-size:0.76rem; text-align:center; padding:8px;">Henüz işlem yok.</div>
-    </div>
-  </aside>
-
-  <div class="toast" id="toast"></div>
+  </div>
 
   <script>
-    let queue = [];
-    let qOpen = true;
+    let currentList = [];
+    let currentIndex = -1;
     let searchCount = 0;
-    let doneCount = 0;
+    let playCount = 0;
 
     function updateStats(resultCount) {
       document.getElementById('statSearches').textContent = searchCount;
       if (typeof resultCount === 'number') {
         document.getElementById('statResults').textContent = resultCount;
       }
-      document.getElementById('statQueue').textContent = queue.length;
-      document.getElementById('statDone').textContent = doneCount;
+      document.getElementById('statPlays').textContent = playCount;
     }
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 4000);
-    }
-
-    function toggleQueue() {
-      qOpen = !qOpen;
-      document.getElementById('qList').style.display = qOpen ? 'flex' : 'none';
-      document.getElementById('qIcon').className = qOpen ? 'fa-solid fa-chevron-down' : 'fa-solid fa-chevron-up';
-    }
-
-    function clearQueue() {
-      queue = [];
-      renderQueue();
+    function openPlayerByIndex(idx) {
+      if (!currentList.length || idx < 0 || idx >= currentList.length) return;
+      currentIndex = idx;
+      const item = currentList[idx];
+      document.getElementById('playerIframe').src =
+        `https://www.youtube.com/embed/${encodeURIComponent(item.id)}?autoplay=1&rel=0&modestbranding=1`;
+      document.getElementById('playerTitle').textContent = item.title;
+      document.getElementById('playerChannel').textContent = item.channel;
+      document.getElementById('playerModal').classList.add('open');
+      playCount += 1;
       updateStats();
-      showToast('Kuyruk temizlendi.');
     }
 
-    function renderQueue() {
-      document.getElementById('qCount').textContent = queue.length;
-      const el = document.getElementById('qList');
-      if (!queue.length) {
-        el.innerHTML = '<div style="color:var(--muted); font-size:0.76rem; text-align:center; padding:8px;">Henüz işlem yok.</div>';
-        return;
+    function openLastPlayed() {
+      if (currentIndex >= 0) {
+        document.getElementById('playerModal').classList.add('open');
+      } else if (currentList.length > 0) {
+        openPlayerByIndex(0);
       }
-      el.innerHTML = queue.map(i => `
-        <div class="q-row">
-          <div class="q-top">
-            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(i.title)}</span>
-            <span class="${i.cls}">${i.status}</span>
-          </div>
-          <div style="color:var(--muted); font-size:0.72rem; word-break:break-word;">${escapeHtml(i.detail)}</div>
-        </div>
-      `).join('');
     }
 
-    function startDownload(id, title, type) {
-      const quality = type === 'mp3'
-        ? document.getElementById('audioQuality').value
-        : document.getElementById('videoQuality').value;
+    function prevTrack() {
+      if (!currentList.length) return;
+      const prev = (currentIndex - 1 + currentList.length) % currentList.length;
+      openPlayerByIndex(prev);
+    }
 
-      const qItem = {
-        id: Date.now() + Math.random(),
-        title,
-        detail: `${type.toUpperCase()} (${quality}) hazırlanıyor...`,
-        status: 'İniyor',
-        cls: 'wait'
-      };
-      queue.unshift(qItem);
-      renderQueue();
-      updateStats();
-      showToast(`Hazırlanıyor: ${title}`);
+    function nextTrack() {
+      if (!currentList.length) return;
+      const next = (currentIndex + 1) % currentList.length;
+      openPlayerByIndex(next);
+    }
 
-      const url = `/api/download?id=${encodeURIComponent(id)}&type=${type}&quality=${encodeURIComponent(quality)}`;
-
-      fetch(url)
-        .then(async res => {
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || 'Sunucu indirme engeline takıldı.');
-          }
-          const disposition = res.headers.get('Content-Disposition') || '';
-          const match = disposition.match(/filename="?([^"]+)"?/);
-          const filename = match ? match[1] : `${title}.${type}`;
-          const blob = await res.blob();
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
-          link.download = filename;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          URL.revokeObjectURL(link.href);
-
-          doneCount += 1;
-          qItem.status = 'Tamam';
-          qItem.cls = 'ok';
-          qItem.detail = `${type.toUpperCase()} indirildi`;
-          renderQueue();
-          updateStats();
-          showToast(`İndirildi: ${filename}`);
-        })
-        .catch(err => {
-          qItem.status = 'Engel';
-          qItem.cls = 'err';
-          qItem.detail = err.message;
-          renderQueue();
-          showToast(err.message);
-        });
+    function closePlayer() {
+      document.getElementById('playerModal').classList.remove('open');
+      document.getElementById('playerIframe').src = '';
     }
 
     function quickSearch(q) {
@@ -924,16 +778,21 @@ HTML_PAGE = """
 
         searchCount += 1;
         if (!res.ok || !data.results || !data.results.length) {
+          currentList = [];
           updateStats(0);
           grid.innerHTML = `<div class="state-box"><i class="fa-solid fa-circle-exclamation"></i><p>${data.error || 'Sonuç bulunamadı.'}</p></div>`;
           return;
         }
 
+        currentList = data.results;
         updateStats(data.results.length);
         grid.innerHTML = data.results.map((v, idx) => `
-          <article class="media-card" style="animation-delay:${idx * 0.05}s">
+          <article class="media-card" style="animation-delay:${idx * 0.05}s" onclick="openPlayerByIndex(${idx})">
             <div class="thumb">
               <img src="${v.thumbnail}" alt="${escapeHtml(v.title)}" loading="lazy" />
+              <div class="play-overlay">
+                <div class="play-circle"><i class="fa-solid fa-play"></i></div>
+              </div>
               <span class="duration">${v.duration}</span>
             </div>
             <div class="media-body">
@@ -942,17 +801,9 @@ HTML_PAGE = """
                 <span><i class="fa-solid fa-user"></i> ${escapeHtml(v.channel)}</span>
                 <span><i class="fa-solid fa-eye"></i> ${v.views}</span>
               </div>
-              <div class="media-actions">
-                <button class="dl-btn dl-mp3" onclick="startDownload('${v.id}', '${escapeAttr(v.title)}', 'mp3')">
-                  <i class="fa-solid fa-music"></i> MP3 İndir
-                </button>
-                <button class="dl-btn dl-mp4" onclick="startDownload('${v.id}', '${escapeAttr(v.title)}', 'mp4')">
-                  <i class="fa-solid fa-video"></i> MP4 İndir
-                </button>
-                <button class="dl-yt" title="YouTube'da Aç" onclick="window.open('https://www.youtube.com/watch?v=${v.id}', '_blank')">
-                  <i class="fa-brands fa-youtube"></i>
-                </button>
-              </div>
+              <button class="play-btn" type="button" onclick="event.stopPropagation(); openPlayerByIndex(${idx})">
+                <i class="fa-solid fa-play"></i> Burada Oynat
+              </button>
             </div>
           </article>
         `).join('');
@@ -963,9 +814,6 @@ HTML_PAGE = """
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
-    function escapeAttr(s) {
-      return String(s).replace(/['"\\\\]/g, '');
     }
   </script>
 </body>
@@ -988,11 +836,6 @@ def format_views(views):
         return f"{views/1_000:.0f}B"
     return str(views)
 
-def safe_filename(name):
-    keep = "-_.() abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789çğıöşüÇĞİÖŞÜ"
-    cleaned = "".join(c for c in name if c in keep).strip()
-    return cleaned[:90] or "alora_media"
-
 @app.route("/")
 def index():
     return render_template_string(HTML_PAGE)
@@ -1012,7 +855,7 @@ def api_search():
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(f"ytsearch9:{query}", download=False)
+            info = ydl.extract_info(f"ytsearch12:{query}", download=False)
             entries = info.get("entries", []) if info else []
             results = []
             for e in entries:
@@ -1030,98 +873,6 @@ def api_search():
         return jsonify({"results": results})
     except Exception as ex:
         return jsonify({"error": f"Arama hatası: {str(ex)}"}), 500
-
-@app.route("/api/download")
-def api_download():
-    vid = request.args.get("id", "").strip()
-    dl_type = request.args.get("type", "mp3").lower()
-    quality = request.args.get("quality", "320" if dl_type == "mp3" else "720")
-
-    if not vid:
-        return jsonify({"error": "Video ID eksik."}), 400
-
-    url = f"https://www.youtube.com/watch?v={vid}"
-    tmpdir = tempfile.mkdtemp(prefix="alora_")
-    has_ffmpeg = shutil.which("ffmpeg") is not None
-
-    @after_this_request
-    def cleanup(response):
-        shutil.rmtree(tmpdir, ignore_errors=True)
-        return response
-
-    outtmpl = os.path.join(tmpdir, "%(title)s.%(ext)s")
-    base_opts = {
-        "outtmpl": outtmpl,
-        "noplaylist": True,
-        "quiet": True,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["tv_embedded", "android", "ios", "web"]
-            }
-        }
-    }
-
-    if dl_type == "mp3":
-        if has_ffmpeg:
-            ydl_opts = {
-                **base_opts,
-                "format": "bestaudio/best",
-                "writethumbnail": True,
-                "postprocessors": [
-                    {
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": "mp3",
-                        "preferredquality": quality if quality in ("192", "320") else "192",
-                    },
-                    {"key": "EmbedThumbnail"},
-                    {"key": "FFmpegMetadata"},
-                ],
-            }
-        else:
-            ydl_opts = {
-                **base_opts,
-                "format": "bestaudio[ext=m4a]/bestaudio/best",
-            }
-    else:
-        if has_ffmpeg:
-            ydl_opts = {
-                **base_opts,
-                "format": f"bestvideo[height<={quality}][ext=mp4]+bestaudio[ext=m4a]/best[height<={quality}][ext=mp4]/best[ext=mp4]/best",
-                "merge_output_format": "mp4",
-                "writethumbnail": True,
-                "postprocessors": [
-                    {"key": "EmbedThumbnail"},
-                    {"key": "FFmpegMetadata"},
-                ],
-            }
-        else:
-            ydl_opts = {
-                **base_opts,
-                "format": f"best[height<={quality}][ext=mp4]/best[ext=mp4]/best",
-            }
-
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            title = safe_filename(info.get("title", "alora_media"))
-
-        files = [
-            f for f in os.listdir(tmpdir)
-            if not f.endswith((".webp", ".jpg", ".jpeg", ".png", ".part"))
-        ]
-        if not files:
-            return jsonify({"error": "Dosya oluşturulamadı."}), 500
-
-        filepath = os.path.join(tmpdir, files[0])
-        ext = os.path.splitext(files[0])[1] or (".mp3" if dl_type == "mp3" else ".mp4")
-        return send_file(filepath, as_attachment=True, download_name=f"{title}{ext}")
-    except Exception as ex:
-        msg = str(ex)
-        if "Failed to extract any player response" in msg or "Sign in to confirm" in msg:
-            return jsonify({
-                "error": "YouTube, bulut sunucu IP'sini geçici olarak engelledi. Sağdaki YouTube ikonundan açabilirsin."
-            }), 502
-        return jsonify({"error": msg[:160]}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
