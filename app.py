@@ -17,7 +17,7 @@ HTML_PAGE = """
   <style>
     :root {
       --bg: #f8fafc;
-      --surface: #ffffff;
+      --surface: rgba(255, 255, 255, 0.92);
       --border: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
@@ -29,8 +29,8 @@ HTML_PAGE = """
       --emerald: #10b981;
       --blue: #2563eb;
       --rose: #e11d48;
-      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
-      --shadow-hover: 0 18px 36px -12px rgba(15, 23, 42, 0.14);
+      --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.1);
+      --shadow-hover: 0 22px 44px -14px rgba(15, 23, 42, 0.18);
     }
 
     * {
@@ -40,22 +40,60 @@ HTML_PAGE = """
       font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
 
+    html { scroll-behavior: smooth; }
+
     body {
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
-      background-image: radial-gradient(circle at 50% 0%, rgba(13, 148, 136, 0.07), transparent 42%);
+      position: relative;
+    }
+
+    /* Hareketli Arka Plan Işık Küreleri */
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      z-index: -1;
+      pointer-events: none;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: #99f6e4; top: -120px; left: -100px; }
+    .orb-2 { width: 380px; height: 380px; background: #e9d5ff; top: 80px; right: -100px; animation-delay: -4s; }
+    .orb-3 { width: 340px; height: 340px; background: #fbcfe8; bottom: -100px; left: 30%; animation-delay: -8s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 28px) scale(1.08); }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(13, 148, 136, 0); }
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
     }
 
     /* Üst Navigasyon */
     .navbar {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 40;
+      animation: fadeSlideUp 0.5s ease both;
     }
 
     .nav-inner {
@@ -80,8 +118,8 @@ HTML_PAGE = """
     }
 
     .brand-icon {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--teal), var(--purple));
       color: #fff;
@@ -89,12 +127,13 @@ HTML_PAGE = """
       align-items: center;
       justify-content: center;
       font-size: 0.85rem;
+      animation: pulseGlow 2.8s infinite;
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 22px;
       font-size: 0.88rem;
       font-weight: 600;
     }
@@ -102,16 +141,16 @@ HTML_PAGE = """
     .nav-links a {
       text-decoration: none;
       color: var(--muted);
-      transition: color 0.15s;
+      transition: color 0.2s, transform 0.2s;
     }
 
-    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover { color: var(--teal); transform: translateY(-1px); }
 
     .nav-btn {
       background: #fff;
       border: 1px solid var(--border);
       color: var(--teal);
-      padding: 7px 14px;
+      padding: 8px 14px;
       border-radius: 10px;
       font-size: 0.84rem;
       font-weight: 700;
@@ -119,45 +158,52 @@ HTML_PAGE = """
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: 0.2s;
+      transition: all 0.22s;
     }
 
     .nav-btn:hover {
       border-color: var(--teal);
       background: #f0fdfa;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -6px rgba(13, 148, 136, 0.25);
     }
 
     /* Hero */
     .hero {
       max-width: 920px;
-      margin: 56px auto 36px;
+      margin: 54px auto 34px;
       padding: 0 20px;
       text-align: center;
+      animation: fadeSlideUp 0.65s ease both;
     }
 
     .hero-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
+      gap: 7px;
+      padding: 6px 15px;
       border-radius: 999px;
-      background: #f0fdfa;
-      border: 1px solid #ccfbf1;
+      background: rgba(240, 253, 250, 0.9);
+      border: 1px solid #99f6e4;
       color: var(--teal);
       font-size: 0.78rem;
       font-weight: 700;
       margin-bottom: 18px;
+      transition: transform 0.2s;
     }
+    .hero-badge:hover { transform: scale(1.04); }
 
     .hero-title {
-      font-size: clamp(2.5rem, 6vw, 4.3rem);
-      font-weight: 800;
-      letter-spacing: -1.5px;
-      line-height: 1.06;
+      font-size: clamp(2.8rem, 6.5vw, 4.6rem);
+      font-weight: 900;
+      letter-spacing: -1.8px;
+      line-height: 1.05;
       margin-bottom: 14px;
-      background: linear-gradient(90deg, var(--teal), var(--cyan), var(--purple), var(--pink));
+      background: linear-gradient(90deg, var(--teal), var(--cyan), var(--purple), var(--pink), var(--teal));
+      background-size: 300% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      animation: gradientMove 6s linear infinite;
     }
 
     .hero-subtitle {
@@ -171,15 +217,22 @@ HTML_PAGE = """
     /* Arama Kartı */
     .search-card {
       background: var(--surface);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 10px;
       box-shadow: var(--shadow);
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      max-width: 820px;
+      max-width: 840px;
       margin: 0 auto 18px;
+      transition: box-shadow 0.25s, border-color 0.25s;
+    }
+
+    .search-card:focus-within {
+      border-color: var(--teal);
+      box-shadow: 0 18px 40px -12px rgba(13, 148, 136, 0.22);
     }
 
     .search-input-wrap {
@@ -207,21 +260,23 @@ HTML_PAGE = """
       background: #f8fafc;
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 0 12px;
       height: 44px;
       font-size: 0.85rem;
       font-weight: 600;
       outline: none;
       cursor: pointer;
+      transition: border-color 0.2s;
     }
+    .select-box:hover { border-color: var(--teal); }
 
     .btn-primary {
-      background: var(--teal);
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
       color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 0 22px;
+      border-radius: 11px;
+      padding: 0 24px;
       height: 44px;
       font-size: 0.9rem;
       font-weight: 700;
@@ -229,42 +284,47 @@ HTML_PAGE = """
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: 0.2s;
+      transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
     }
 
-    .btn-primary:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -6px rgba(13, 148, 136, 0.45);
+      filter: brightness(1.05);
+    }
 
     .chips {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .chip {
-      background: #fff;
+      background: rgba(255, 255, 255, 0.9);
       border: 1px solid var(--border);
       color: var(--muted);
-      padding: 6px 13px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.18s;
+      transition: all 0.22s;
     }
 
     .chip:hover {
       border-color: var(--teal);
       color: var(--teal);
       background: #f0fdfa;
+      transform: translateY(-2px);
     }
 
     /* Platform Göstergeleri */
     .section {
       max-width: 1180px;
       margin: 0 auto;
-      padding: 36px 20px;
+      padding: 34px 20px;
     }
 
     .section-eyebrow {
@@ -286,21 +346,29 @@ HTML_PAGE = """
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 14px;
+      border-radius: 16px;
+      padding: 20px 14px;
       text-align: center;
       box-shadow: var(--shadow);
+      transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+      animation: fadeSlideUp 0.7s ease both;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+      border-color: #cbd5e1;
     }
 
     .stat-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       margin: 0 auto 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.95rem;
+      font-size: 1rem;
     }
 
     .ic-teal { background: #f0fdfa; color: var(--teal); }
@@ -309,7 +377,7 @@ HTML_PAGE = """
     .ic-pink { background: #fdf2f8; color: var(--pink); }
 
     .stat-value {
-      font-size: 1.4rem;
+      font-size: 1.5rem;
       font-weight: 800;
       color: var(--text);
       margin-bottom: 2px;
@@ -326,25 +394,26 @@ HTML_PAGE = """
     /* Arama Sonuçları */
     .results-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 20px;
     }
 
     .media-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       box-shadow: var(--shadow);
-      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      transition: transform 0.28s, box-shadow 0.28s, border-color 0.28s;
+      animation: fadeSlideUp 0.45s ease both;
     }
 
     .media-card:hover {
-      transform: translateY(-4px);
+      transform: translateY(-6px);
       box-shadow: var(--shadow-hover);
-      border-color: #cbd5e1;
+      border-color: #99f6e4;
     }
 
     .thumb {
@@ -354,16 +423,23 @@ HTML_PAGE = """
       overflow: hidden;
     }
 
-    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .media-card:hover .thumb img { transform: scale(1.06); }
 
     .duration {
       position: absolute;
       right: 10px;
       bottom: 10px;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.86);
       color: #fff;
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 7px;
       font-size: 0.72rem;
       font-weight: 700;
     }
@@ -397,7 +473,7 @@ HTML_PAGE = """
     .media-actions {
       margin-top: auto;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 40px;
       gap: 8px;
     }
 
@@ -413,25 +489,33 @@ HTML_PAGE = """
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: 0.18s;
+      transition: transform 0.18s, filter 0.18s;
     }
 
-    .dl-mp3 { background: var(--emerald); }
-    .dl-mp3:hover { background: #059669; }
-    .dl-mp4 { background: var(--blue); }
-    .dl-mp4:hover { background: #1d4ed8; }
+    .dl-mp3 { background: linear-gradient(135deg, #10b981, #059669); }
+    .dl-mp4 { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .dl-yt {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      color: #e11d48;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dl-yt:hover { background: #fff1f2; border-color: #fda4af; }
+    .dl-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
 
     .state-box {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 44px 20px;
+      padding: 46px 20px;
       background: var(--surface);
       border: 1px dashed var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       color: var(--muted);
     }
 
-    .state-box i { font-size: 2rem; color: var(--teal); margin-bottom: 10px; }
+    .state-box i { font-size: 2.1rem; color: var(--teal); margin-bottom: 10px; }
 
     /* Neler Yapabilirsiniz */
     .section-head {
@@ -440,7 +524,7 @@ HTML_PAGE = """
     }
 
     .section-head h2 {
-      font-size: 1.75rem;
+      font-size: 1.8rem;
       font-weight: 800;
       margin-bottom: 6px;
     }
@@ -456,13 +540,16 @@ HTML_PAGE = """
     .feature-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
+      border-radius: 18px;
+      padding: 24px;
       box-shadow: var(--shadow);
+      transition: transform 0.25s, box-shadow 0.25s;
     }
 
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+
     .feature-card h3 {
-      font-size: 1.02rem;
+      font-size: 1.04rem;
       font-weight: 700;
       margin: 12px 0 6px;
     }
@@ -477,8 +564,8 @@ HTML_PAGE = """
     footer {
       margin-top: 40px;
       border-top: 1px solid var(--border);
-      background: #fff;
-      padding: 36px 24px;
+      background: rgba(255,255,255,0.85);
+      padding: 34px 24px;
     }
 
     .footer-inner {
@@ -498,18 +585,20 @@ HTML_PAGE = """
       position: fixed;
       right: 18px;
       bottom: 18px;
-      width: 320px;
+      width: 330px;
       max-width: calc(100vw - 36px);
-      background: #fff;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+      border-radius: 16px;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.18);
       overflow: hidden;
       z-index: 50;
+      animation: fadeSlideUp 0.6s ease both;
     }
 
     .queue-head {
-      padding: 11px 14px;
+      padding: 12px 15px;
       font-size: 0.84rem;
       font-weight: 700;
       display: flex;
@@ -521,7 +610,7 @@ HTML_PAGE = """
     }
 
     .queue-list {
-      max-height: 210px;
+      max-height: 220px;
       overflow-y: auto;
       padding: 10px;
       display: flex;
@@ -535,6 +624,7 @@ HTML_PAGE = """
       background: #f8fafc;
       border: 1px solid var(--border);
       font-size: 0.78rem;
+      animation: fadeSlideUp 0.25s ease both;
     }
 
     .q-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 2px; }
@@ -550,11 +640,11 @@ HTML_PAGE = """
       background: var(--text);
       color: #fff;
       padding: 11px 18px;
-      border-radius: 10px;
+      border-radius: 12px;
       font-size: 0.84rem;
       max-width: 90vw;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
-      transition: transform 0.25s;
+      transition: transform 0.25s cubic-bezier(.22,1,.36,1);
       z-index: 100;
     }
     .toast.show { transform: translateX(-50%) translateY(0); }
@@ -565,6 +655,10 @@ HTML_PAGE = """
   </style>
 </head>
 <body>
+
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
 
   <nav class="navbar">
     <div class="nav-inner">
@@ -720,7 +814,7 @@ HTML_PAGE = """
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3800);
+      setTimeout(() => t.classList.remove('show'), 4000);
     }
 
     function toggleQueue() {
@@ -777,7 +871,7 @@ HTML_PAGE = """
         .then(async res => {
           if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || 'İndirme başarısız');
+            throw new Error(errData.error || 'Sunucu indirme engeline takıldı.');
           }
           const disposition = res.headers.get('Content-Disposition') || '';
           const match = disposition.match(/filename="?([^"]+)"?/);
@@ -800,11 +894,11 @@ HTML_PAGE = """
           showToast(`İndirildi: ${filename}`);
         })
         .catch(err => {
-          qItem.status = 'Hata';
+          qItem.status = 'Engel';
           qItem.cls = 'err';
           qItem.detail = err.message;
           renderQueue();
-          showToast(`Hata: ${err.message}`);
+          showToast(err.message);
         });
     }
 
@@ -836,8 +930,8 @@ HTML_PAGE = """
         }
 
         updateStats(data.results.length);
-        grid.innerHTML = data.results.map(v => `
-          <article class="media-card">
+        grid.innerHTML = data.results.map((v, idx) => `
+          <article class="media-card" style="animation-delay:${idx * 0.05}s">
             <div class="thumb">
               <img src="${v.thumbnail}" alt="${escapeHtml(v.title)}" loading="lazy" />
               <span class="duration">${v.duration}</span>
@@ -854,6 +948,9 @@ HTML_PAGE = """
                 </button>
                 <button class="dl-btn dl-mp4" onclick="startDownload('${v.id}', '${escapeAttr(v.title)}', 'mp4')">
                   <i class="fa-solid fa-video"></i> MP4 İndir
+                </button>
+                <button class="dl-yt" title="YouTube'da Aç" onclick="window.open('https://www.youtube.com/watch?v=${v.id}', '_blank')">
+                  <i class="fa-brands fa-youtube"></i>
                 </button>
               </div>
             </div>
@@ -959,7 +1056,7 @@ def api_download():
         "quiet": True,
         "extractor_args": {
             "youtube": {
-                "player_client": ["android", "ios", "web"]
+                "player_client": ["tv_embedded", "android", "ios", "web"]
             }
         }
     }
@@ -1022,9 +1119,9 @@ def api_download():
         msg = str(ex)
         if "Failed to extract any player response" in msg or "Sign in to confirm" in msg:
             return jsonify({
-                "error": "YouTube, Render sunucu IP adresini engelledi (bulut sunucularda sık görülür)."
+                "error": "YouTube, bulut sunucu IP'sini geçici olarak engelledi. Sağdaki YouTube ikonundan açabilirsin."
             }), 502
-        return jsonify({"error": msg[:180]}), 500
+        return jsonify({"error": msg[:160]}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
